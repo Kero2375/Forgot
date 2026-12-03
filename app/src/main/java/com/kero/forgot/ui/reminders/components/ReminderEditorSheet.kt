@@ -1,69 +1,52 @@
 package com.kero.forgot.ui.reminders.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.Reminder
 import com.kero.forgot.domain.model.ReminderCategory
 import com.kero.forgot.domain.model.ReminderSchedule
+import com.kero.forgot.ui.components.ForgotBottomSheet
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotChip
+import com.kero.forgot.ui.components.ForgotDialog
+import com.kero.forgot.ui.components.ForgotIcons
+import com.kero.forgot.ui.components.ForgotSegmentedRow
+import com.kero.forgot.ui.components.ForgotStepper
+import com.kero.forgot.ui.components.ForgotTextField
+import com.kero.forgot.ui.components.SquaredToggle
+import com.kero.forgot.ui.theme.ForgotTheme
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -88,7 +71,7 @@ private sealed interface TimePickerMode {
 private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderEditorSheet(
     initialReminder: Reminder?,
@@ -97,13 +80,15 @@ fun ReminderEditorSheet(
     onSave: (Reminder) -> Unit,
     onDelete: ((Long) -> Unit)? = null
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val today = remember { LocalDate.now() }
 
     var title by remember(initialReminder) { mutableStateOf(initialReminder?.title.orEmpty()) }
     var description by remember(initialReminder) { mutableStateOf(initialReminder?.description.orEmpty()) }
     var selectedCategoryId by remember(initialReminder, categories) {
-        mutableStateOf(initialReminder?.categoryId ?: categories.firstOrNull()?.id ?: 0L)
+        mutableLongStateOf(initialReminder?.categoryId ?: categories.firstOrNull()?.id ?: 0L)
     }
     var isEnabled by remember(initialReminder) { mutableStateOf(initialReminder?.isEnabled ?: true) }
 
@@ -149,23 +134,23 @@ fun ReminderEditorSheet(
     var timePickerMode by remember { mutableStateOf<TimePickerMode?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val selectedCategory = categories.find { it.id == selectedCategoryId }
+    val selectedNote = selectedCategory?.let { tokens.categoryNoteColors(it.colorArgb) } ?: tokens.notePrimary
+
     val canSave = title.isNotBlank() &&
         selectedCategoryId != 0L &&
         triggerTimes.isNotEmpty() &&
         (scheduleKind != ScheduleKind.WEEKLY || weeklyDays.isNotEmpty())
 
-    ModalBottomSheet(
+    ForgotBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -173,42 +158,50 @@ fun ReminderEditorSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (initialReminder == null) "New Reminder" else "Edit Reminder",
-                    style = MaterialTheme.typography.titleLarge
+                    text = if (initialReminder == null) "New reminder" else "Edit reminder",
+                    style = textStyles.dialogTitle,
+                    color = tokens.ink
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = if (isEnabled) "Active" else "Off",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(end = 8.dp)
+                        style = textStyles.chipLabel,
+                        color = tokens.inkMuted
                     )
-                    Switch(checked = isEnabled, onCheckedChange = { isEnabled = it })
+                    SquaredToggle(
+                        checked = isEnabled,
+                        onCheckedChange = { isEnabled = it },
+                        activeTrackColor = selectedNote.ink
+                    )
                 }
             }
 
-            OutlinedTextField(
+            ForgotTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Title (e.g., Brush teeth)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = "Title",
+                placeholder = "e.g. Brush teeth",
+                singleLine = true
             )
 
-            OutlinedTextField(
+            ForgotTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Notes (optional)") },
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
+                label = "Description (optional)",
+                placeholder = "Morning, after lunch, and before bed",
+                singleLine = false,
+                maxLines = 2
             )
 
             // Category selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Category",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = textStyles.fieldLabel,
+                    color = tokens.inkMuted
                 )
                 Row(
                     modifier = Modifier
@@ -217,18 +210,16 @@ fun ReminderEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     categories.forEach { category ->
-                        FilterChip(
-                            selected = selectedCategoryId == category.id,
+                        val isSelected = selectedCategoryId == category.id
+                        val note = tokens.categoryNoteColors(category.colorArgb)
+                        ForgotChip(
+                            text = category.name,
+                            leadingDotColor = note.ink,
+                            containerColor = if (isSelected) note.bg else tokens.desk,
+                            borderColor = if (isSelected) note.ink else tokens.edge,
+                            contentColor = if (isSelected) note.ink else tokens.inkMuted,
                             onClick = { selectedCategoryId = category.id },
-                            label = { Text(category.name) },
-                            leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(category.colorArgb))
-                                )
-                            }
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -237,39 +228,28 @@ fun ReminderEditorSheet(
             // Schedule type selector
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Repeat",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Schedule",
+                    style = textStyles.fieldLabel,
+                    color = tokens.inkMuted
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    ScheduleKind.entries.forEachIndexed { index, kind ->
-                        SegmentedButton(
-                            selected = scheduleKind == kind,
-                            onClick = { scheduleKind = kind },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = ScheduleKind.entries.size
-                            )
-                        ) {
-                            Text(kind.label, style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
+
+                ForgotSegmentedRow(
+                    items = ScheduleKind.entries,
+                    selectedItem = scheduleKind,
+                    onSelect = { scheduleKind = it },
+                    labelFor = { it.label }
+                )
 
                 when (scheduleKind) {
                     ScheduleKind.ONE_SHOT -> {
-                        OutlinedButton(
+                        ForgotButton(
+                            text = oneShotDate.format(dateFormatter),
                             onClick = { showDatePicker = true },
+                            leadingIcon = ForgotIcons.CalendarDay,
+                            variant = ForgotButtonVariant.Secondary,
+                            height = 40.dp,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CalendarToday,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(oneShotDate.format(dateFormatter))
-                        }
+                        )
                     }
 
                     ScheduleKind.DAILY -> {
@@ -280,51 +260,36 @@ fun ReminderEditorSheet(
                         ) {
                             Text(
                                 text = if (dailyInterval == 1) "Every day" else "Every $dailyInterval days",
-                                style = MaterialTheme.typography.bodyLarge
+                                style = textStyles.bodyMedium,
+                                color = tokens.ink
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = { if (dailyInterval > 1) dailyInterval-- },
-                                    enabled = dailyInterval > 1
-                                ) {
-                                    Icon(Icons.Rounded.Remove, contentDescription = "Decrease interval")
-                                }
-                                Text(
-                                    text = dailyInterval.toString(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(horizontal = 8.dp)
-                                )
-                                IconButton(onClick = { if (dailyInterval < 30) dailyInterval++ }) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Increase interval")
-                                }
-                            }
+                            ForgotStepper(
+                                value = dailyInterval,
+                                onDecrement = { if (dailyInterval > 1) dailyInterval-- },
+                                onIncrement = { if (dailyInterval < 30) dailyInterval++ },
+                                canDecrement = dailyInterval > 1,
+                                canIncrement = dailyInterval < 30
+                            )
                         }
                     }
 
                     ScheduleKind.WEEKLY -> {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             DayOfWeek.entries.forEach { day ->
                                 val selected = day in weeklyDays
-                                FilterChip(
-                                    selected = selected,
+                                ForgotChip(
+                                    text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                    containerColor = if (selected) selectedNote.bg else tokens.desk,
+                                    borderColor = if (selected) selectedNote.edge else tokens.edge,
+                                    contentColor = if (selected) selectedNote.ink else tokens.inkMuted,
                                     onClick = {
-                                        weeklyDays = if (selected) {
-                                            weeklyDays - day
-                                        } else {
-                                            weeklyDays + day
-                                        }
+                                        weeklyDays = if (selected) weeklyDays - day else weeklyDays + day
                                     },
-                                    label = {
-                                        Text(
-                                            text = day.getDisplayName(
-                                                TextStyle.NARROW,
-                                                Locale.getDefault()
-                                            )
-                                        )
-                                    }
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
@@ -338,27 +303,16 @@ fun ReminderEditorSheet(
                         ) {
                             Text(
                                 text = "Day of month",
-                                style = MaterialTheme.typography.bodyLarge
+                                style = textStyles.bodyMedium,
+                                color = tokens.ink
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = { if (dayOfMonth > 1) dayOfMonth-- },
-                                    enabled = dayOfMonth > 1
-                                ) {
-                                    Icon(Icons.Rounded.Remove, contentDescription = "Previous day")
-                                }
-                                Text(
-                                    text = dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(horizontal = 8.dp)
-                                )
-                                IconButton(
-                                    onClick = { if (dayOfMonth < 31) dayOfMonth++ },
-                                    enabled = dayOfMonth < 31
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Next day")
-                                }
-                            }
+                            ForgotStepper(
+                                value = dayOfMonth,
+                                onDecrement = { if (dayOfMonth > 1) dayOfMonth-- },
+                                onIncrement = { if (dayOfMonth < 31) dayOfMonth++ },
+                                canDecrement = dayOfMonth > 1,
+                                canIncrement = dayOfMonth < 31
+                            )
                         }
                     }
                 }
@@ -366,59 +320,39 @@ fun ReminderEditorSheet(
 
             // Multiple reminder times section
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Reminder times (${triggerTimes.size})",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FilledTonalButton(onClick = { timePickerMode = TimePickerMode.Add }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add time")
-                    }
-                }
+                Text(
+                    text = "Times (${triggerTimes.size})",
+                    style = textStyles.fieldLabel,
+                    color = tokens.inkMuted
+                )
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     triggerTimes.forEach { time ->
-                        InputChip(
-                            selected = true,
+                        ForgotChip(
+                            text = time.format(timeFormatter),
+                            leadingIcon = ForgotIcons.Time,
+                            trailingIcon = if (triggerTimes.size > 1) ForgotIcons.Close else null,
+                            onTrailingClick = if (triggerTimes.size > 1) {
+                                { triggerTimes = triggerTimes - time }
+                            } else null,
+                            containerColor = selectedNote.bg,
+                            borderColor = selectedNote.edge,
+                            contentColor = selectedNote.ink,
                             onClick = { timePickerMode = TimePickerMode.Edit(time) },
-                            label = { Text(time.format(timeFormatter)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.AccessTime,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            trailingIcon = if (triggerTimes.size > 1) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove time",
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .clickable { triggerTimes = triggerTimes - time }
-                                    )
-                                }
-                            } else {
-                                null
-                            }
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 6.dp)
                         )
                     }
+                    ForgotChip(
+                        text = "+ Add",
+                        containerColor = tokens.paper,
+                        borderColor = tokens.edge,
+                        contentColor = tokens.ink,
+                        onClick = { timePickerMode = TimePickerMode.Add },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 }
             }
 
@@ -430,20 +364,17 @@ fun ReminderEditorSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (initialReminder != null && onDelete != null) {
-                    OutlinedButton(
-                        onClick = { onDelete(initialReminder.id) }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Delete")
-                    }
+                    ForgotButton(
+                        text = "Delete",
+                        onClick = { onDelete(initialReminder.id) },
+                        leadingIcon = ForgotIcons.Delete,
+                        variant = ForgotButtonVariant.Destructive,
+                        height = 42.dp
+                    )
                 }
 
-                Button(
+                ForgotButton(
+                    text = if (initialReminder == null) "Create reminder" else "Save reminder",
                     onClick = {
                         val existingStart = when (val s = initialReminder?.schedule) {
                             is ReminderSchedule.Daily -> s.startDate
@@ -481,10 +412,10 @@ fun ReminderEditorSheet(
                         )
                     },
                     enabled = canSave,
+                    variant = ForgotButtonVariant.Primary,
+                    height = 42.dp,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (initialReminder == null) "Create reminder" else "Save changes")
-                }
+                )
             }
         }
     }
@@ -500,12 +431,12 @@ fun ReminderEditorSheet(
             is24Hour = true
         )
         val isEditing = mode is TimePickerMode.Edit
-        AlertDialog(
+        ForgotDialog(
+            title = if (isEditing) "Edit reminder time" else "Add reminder time",
             onDismissRequest = { timePickerMode = null },
-            title = { Text(if (isEditing) "Edit reminder time" else "Add reminder time") },
-            text = { TimePicker(state = timePickerState) },
             confirmButton = {
-                FilledTonalButton(
+                ForgotButton(
+                    text = if (isEditing) "Save" else "Add",
                     onClick = {
                         val picked = LocalTime.of(timePickerState.hour, timePickerState.minute)
                         triggerTimes = when (mode) {
@@ -515,17 +446,31 @@ fun ReminderEditorSheet(
                                 .sorted()
                         }
                         timePickerMode = null
-                    }
-                ) {
-                    Text(if (isEditing) "Save" else "Add")
-                }
+                    },
+                    variant = ForgotButtonVariant.Primary
+                )
             },
             dismissButton = {
-                TextButton(onClick = { timePickerMode = null }) {
-                    Text("Cancel")
-                }
+                ForgotButton(
+                    text = "Cancel",
+                    onClick = { timePickerMode = null },
+                    variant = ForgotButtonVariant.Ghost
+                )
             }
-        )
+        ) {
+            TimePicker(
+                state = timePickerState,
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = tokens.desk,
+                    selectorColor = tokens.notePrimary.ink,
+                    containerColor = tokens.paper,
+                    timeSelectorSelectedContainerColor = tokens.notePrimary.bg,
+                    timeSelectorSelectedContentColor = tokens.notePrimary.ink,
+                    timeSelectorUnselectedContainerColor = tokens.desk,
+                    timeSelectorUnselectedContentColor = tokens.ink
+                )
+            )
+        }
     }
 
     if (showDatePicker) {
@@ -533,8 +478,11 @@ fun ReminderEditorSheet(
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            shape = RoundedCornerShape(tokens.dialogRadius),
+            colors = DatePickerDefaults.colors(containerColor = tokens.paper),
             confirmButton = {
-                TextButton(
+                ForgotButton(
+                    text = "OK",
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             oneShotDate = Instant.ofEpochMilli(millis)
@@ -542,18 +490,30 @@ fun ReminderEditorSheet(
                                 .toLocalDate()
                         }
                         showDatePicker = false
-                    }
-                ) {
-                    Text("OK")
-                }
+                    },
+                    variant = ForgotButtonVariant.Primary,
+                    modifier = Modifier.padding(end = 12.dp, bottom = 8.dp)
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel")
-                }
+                ForgotButton(
+                    text = "Cancel",
+                    onClick = { showDatePicker = false },
+                    variant = ForgotButtonVariant.Ghost,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
             }
         ) {
-            DatePicker(state = datePickerState)
+            DatePicker(
+                state = datePickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = tokens.paper,
+                    selectedDayContainerColor = tokens.notePrimary.ink,
+                    selectedDayContentColor = if (tokens.isDark) tokens.desk else tokens.paper,
+                    todayDateBorderColor = tokens.notePrimary.ink,
+                    todayContentColor = tokens.notePrimary.ink
+                )
+            )
         }
     }
 }

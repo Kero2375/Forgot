@@ -9,27 +9,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.ReminderCategory
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotDialog
+import com.kero.forgot.ui.components.ForgotTextField
 import com.kero.forgot.ui.theme.CategoryPalette
+import com.kero.forgot.ui.theme.ForgotTheme
 
 @Composable
 fun CategoryEditorDialog(
@@ -39,57 +37,19 @@ fun CategoryEditorDialog(
     onSave: (ReminderCategory) -> Unit,
     onDelete: (() -> Unit)? = null
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
     var name by remember(initialCategory) { mutableStateOf(initialCategory?.name.orEmpty()) }
     var selectedColor by remember(initialCategory) {
         mutableLongStateOf(initialCategory?.colorArgb ?: CategoryPalette.first())
     }
 
-    AlertDialog(
+    ForgotDialog(
+        title = if (initialCategory == null) "New category" else "Edit category",
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        title = {
-            Text(if (initialCategory == null) "New category" else "Edit category")
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Category name") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    CategoryPalette.forEach { colorArgb ->
-                        val isSelected = selectedColor == colorArgb
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color(colorArgb))
-                                .then(
-                                    if (isSelected) {
-                                        Modifier.border(
-                                            width = 3.dp,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable { selectedColor = colorArgb }
-                        )
-                    }
-                }
-            }
-        },
         confirmButton = {
-            FilledTonalButton(
+            ForgotButton(
+                text = "Save",
                 onClick = {
                     onSave(
                         ReminderCategory(
@@ -104,25 +64,67 @@ fun CategoryEditorDialog(
                     )
                 },
                 enabled = name.isNotBlank(),
-                shape = CircleShape
-            ) {
-                Text("Save")
-            }
+                variant = ForgotButtonVariant.Primary
+            )
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (onDelete != null) {
-                    OutlinedButton(
+                    ForgotButton(
+                        text = "Delete",
                         onClick = onDelete,
-                        shape = CircleShape
-                    ) {
-                        Text("Delete")
-                    }
+                        variant = ForgotButtonVariant.Destructive
+                    )
                 }
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                ForgotButton(
+                    text = "Cancel",
+                    onClick = onDismiss,
+                    variant = ForgotButtonVariant.Ghost
+                )
+            }
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ForgotTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "Category name",
+                placeholder = "e.g. Health, Work",
+                singleLine = true
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Color",
+                    style = textStyles.fieldLabel,
+                    color = tokens.inkMuted
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    CategoryPalette.forEach { colorArgb ->
+                        val isSelected = selectedColor == colorArgb
+                        val note = tokens.categoryNoteColors(colorArgb)
+                        val swatchShape = RoundedCornerShape(tokens.cardRadius)
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(swatchShape)
+                                .background(note.ink)
+                                .border(
+                                    width = if (isSelected) 2.5.dp else tokens.borderWidth,
+                                    color = if (isSelected) tokens.ink else note.edge,
+                                    shape = swatchShape
+                                )
+                                .clickable { selectedColor = colorArgb }
+                        )
+                    }
                 }
             }
         }
-    )
+    }
 }

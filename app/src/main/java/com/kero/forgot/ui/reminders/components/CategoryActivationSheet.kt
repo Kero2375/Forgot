@@ -4,29 +4,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AllInclusive
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material3.Button
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -38,16 +24,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.ReminderCategory
+import com.kero.forgot.ui.components.ForgotBottomSheet
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotCard
+import com.kero.forgot.ui.components.ForgotChip
+import com.kero.forgot.ui.components.ForgotIcons
+import com.kero.forgot.ui.components.ForgotSegmentedRow
+import com.kero.forgot.ui.theme.ForgotTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 private val activationShortDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+
+private enum class ActivationMode(val label: String) {
+    ALWAYS("Always active"),
+    SCHEDULE("Schedule range")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,11 +54,16 @@ fun CategoryActivationSheet(
     onConfirmAlwaysActive: () -> Unit,
     onConfirmScheduled: (from: LocalDate?, until: LocalDate?) -> Unit
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+    val note = tokens.categoryNoteColors(category.colorArgb)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val accentColor = Color(category.colorArgb)
     val today = remember { LocalDate.now() }
 
-    var isScheduled by remember(category) { mutableStateOf(category.isScheduledRange) }
+    var mode by remember(category) {
+        mutableStateOf(if (category.isScheduledRange) ActivationMode.SCHEDULE else ActivationMode.ALWAYS)
+    }
+    val isScheduled = mode == ActivationMode.SCHEDULE
 
     val initialStartMillis = remember(category) {
         (category.activeFrom ?: today)
@@ -90,148 +92,121 @@ fun CategoryActivationSheet(
 
     val canConfirm = !isScheduled || selectedStartDate != null
 
-    ModalBottomSheet(
+    ForgotBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        sheetState = sheetState
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(note.ink)
+            )
+            Text(
+                text = category.name,
+                style = textStyles.dialogTitle,
+                color = tokens.ink
+            )
+        }
+
+        ForgotSegmentedRow(
+            items = ActivationMode.entries,
+            selectedItem = mode,
+            onSelect = { mode = it },
+            labelFor = { it.label },
+            iconFor = {
+                when (it) {
+                    ActivationMode.ALWAYS -> ForgotIcons.AlwaysActive
+                    ActivationMode.SCHEDULE -> ForgotIcons.DateRange
+                }
+            },
+            selectedBg = note.bg,
+            selectedEdge = note.edge,
+            selectedInk = note.ink
+        )
+
+        AnimatedVisibility(visible = isScheduled) {
+            ForgotCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(400.dp),
+                containerColor = tokens.desk,
+                borderColor = note.edge,
+                shadowElevation = 0.dp
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(accentColor)
-                )
-                Text(
-                    text = category.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = !isScheduled,
-                    onClick = { isScheduled = false },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.AllInclusive,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                ) {
-                    Text("Always active")
-                }
-                SegmentedButton(
-                    selected = isScheduled,
-                    onClick = { isScheduled = true },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.DateRange,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                ) {
-                    Text("Schedule")
-                }
-            }
-
-            AnimatedVisibility(visible = isScheduled) {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(410.dp)
-                ) {
-                    DateRangePicker(
-                        state = rangePickerState,
-                        title = null,
-                        headline = {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Surface(
-                                    color = accentColor.copy(alpha = 0.16f),
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = selectedStartDate?.format(activationShortDateFormatter) ?: "Start",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accentColor,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                                Text(
-                                    text = "→",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Surface(
-                                    color = accentColor.copy(alpha = 0.16f),
-                                    shape = CircleShape
-                                ) {
-                                    Text(
-                                        text = selectedEndDate?.format(activationShortDateFormatter) ?: "End",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accentColor,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        },
-                        showModeToggle = false
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Cancel")
-                }
-                Button(
-                    onClick = {
-                        if (isScheduled) {
-                            onConfirmScheduled(selectedStartDate, selectedEndDate)
-                        } else {
-                            onConfirmAlwaysActive()
+                DateRangePicker(
+                    state = rangePickerState,
+                    title = null,
+                    colors = DatePickerDefaults.colors(
+                        containerColor = tokens.desk,
+                        selectedDayContainerColor = note.ink,
+                        selectedDayContentColor = if (tokens.isDark) tokens.desk else tokens.paper,
+                        dayInSelectionRangeContainerColor = note.bg,
+                        dayInSelectionRangeContentColor = note.ink,
+                        todayDateBorderColor = note.ink,
+                        todayContentColor = note.ink
+                    ),
+                    headline = {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ForgotChip(
+                                text = selectedStartDate?.format(activationShortDateFormatter) ?: "Start",
+                                containerColor = note.bg,
+                                borderColor = note.edge,
+                                contentColor = note.ink
+                            )
+                            Text(
+                                text = "→",
+                                style = textStyles.bodyMedium,
+                                color = tokens.inkMuted
+                            )
+                            ForgotChip(
+                                text = selectedEndDate?.format(activationShortDateFormatter) ?: "End",
+                                containerColor = note.bg,
+                                borderColor = note.edge,
+                                contentColor = note.ink
+                            )
                         }
                     },
-                    enabled = canConfirm,
-                    shape = CircleShape,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (isScheduled) "Schedule" else "Enable")
-                }
+                    showModeToggle = false
+                )
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ForgotButton(
+                text = "Cancel",
+                onClick = onDismiss,
+                variant = ForgotButtonVariant.Secondary,
+                height = 42.dp,
+                modifier = Modifier.weight(1f)
+            )
+            ForgotButton(
+                text = if (isScheduled) "Confirm" else "Enable",
+                onClick = {
+                    if (isScheduled) {
+                        onConfirmScheduled(selectedStartDate, selectedEndDate)
+                    } else {
+                        onConfirmAlwaysActive()
+                    }
+                },
+                enabled = canConfirm,
+                variant = ForgotButtonVariant.Primary,
+                height = 42.dp,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

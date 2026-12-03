@@ -1,97 +1,96 @@
 package com.kero.forgot.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kero.forgot.ui.theme.ForgotTheme
 
 @Composable
 fun ScreenTopHeader(
+    modifier: Modifier = Modifier,
     title: String,
     icon: ImageVector,
     iconContainerColor: Color,
     iconTint: Color,
+    iconBorderColor: Color = ForgotTheme.tokens.edge,
     badgeCount: Int? = null,
-    badgeContainerColor: Color = iconContainerColor,
-    badgeContentColor: Color = iconTint,
-    modifier: Modifier = Modifier,
+    badgeContainerColor: Color = ForgotTheme.tokens.paper,
+    badgeContentColor: Color = ForgotTheme.tokens.inkMuted,
     trailingContent: (@Composable RowScope.() -> Unit)? = null
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-        tonalElevation = 2.dp
+        color = tokens.header,
+        tonalElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(iconContainerColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                if (badgeCount != null) {
-                    Surface(
-                        color = badgeContainerColor,
-                        shape = CircleShape
-                    ) {
-                        Text(
-                            text = "$badgeCount",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeContentColor,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                ForgotCard(
+                    modifier = Modifier.size(38.dp),
+                    containerColor = iconContainerColor,
+                    borderColor = iconBorderColor
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        ForgotIcon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            size = ForgotIconSize.Large,
+                            tint = iconTint
                         )
                     }
                 }
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = textStyles.screenTitle,
+                        color = tokens.ink
+                    )
+                    if (badgeCount != null) {
+                        ForgotChip(
+                            text = "$badgeCount",
+                            containerColor = badgeContainerColor,
+                            borderColor = tokens.edge,
+                            contentColor = badgeContentColor,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                trailingContent?.invoke(this)
             }
 
-            trailingContent?.invoke(this)
+            HorizontalDivider(thickness = tokens.borderWidth, color = tokens.edge)
         }
     }
 }

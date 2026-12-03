@@ -2,18 +2,18 @@ package com.kero.forgot.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.unit.dp
+import com.kero.forgot.ui.theme.ForgotTheme
 
 @Composable
 fun DashedHorizontalDivider(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
+    color: Color = ForgotTheme.tokens.edge
 ) {
     Canvas(modifier = modifier.height(1.dp)) {
         drawLine(

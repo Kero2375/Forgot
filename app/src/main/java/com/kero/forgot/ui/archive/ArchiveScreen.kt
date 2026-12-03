@@ -3,18 +3,16 @@ package com.kero.forgot.ui.archive
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.ui.archive.components.ArchivedTodoRow
-import com.kero.forgot.ui.components.TaskListCard
 import com.kero.forgot.ui.components.EmptyStateView
+import com.kero.forgot.ui.components.ForgotIcons
 import com.kero.forgot.ui.components.ScreenTopHeader
+import com.kero.forgot.ui.components.TaskListCard
+import com.kero.forgot.ui.theme.ForgotTheme
 
 @Composable
 fun ArchiveScreen(
@@ -24,21 +22,25 @@ fun ArchiveScreen(
     onDeleteTodo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = ForgotTheme.tokens
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = tokens.desk,
         topBar = {
             ScreenTopHeader(
                 title = "Archive",
-                icon = Icons.Rounded.Archive,
-                iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                icon = ForgotIcons.Archive,
+                iconContainerColor = tokens.noteArchive.bg,
+                iconBorderColor = tokens.noteArchive.edge,
+                iconTint = tokens.noteArchive.ink,
                 badgeCount = uiState.archivedTodos.size
             )
         }
     ) { innerPadding ->
         if (uiState.archivedTodos.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Rounded.Inventory2,
+                icon = ForgotIcons.ArchiveEmpty,
                 title = "No archived tasks",
                 modifier = Modifier.padding(innerPadding)
             )
@@ -47,14 +49,14 @@ fun ArchiveScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 TaskListCard(
                     items = uiState.archivedTodos,
                     key = { it.id },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                    cornerRadius = 10.dp,
-                    tonalElevation = 1.dp
+                    containerColor = tokens.paper,
+                    borderColor = tokens.edge,
+                    dividerColor = tokens.edge
                 ) { todo ->
                     ArchivedTodoRow(
                         todo = todo,

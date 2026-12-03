@@ -1,9 +1,9 @@
 package com.kero.forgot.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,17 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,16 +25,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.ReminderOccurrence
 import com.kero.forgot.domain.model.TodoItem
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotIcons
 import com.kero.forgot.ui.home.components.CalendarHeader
 import com.kero.forgot.ui.home.components.PendingTodosBanner
 import com.kero.forgot.ui.home.components.PendingTodosRolloverDialog
 import com.kero.forgot.ui.home.components.TimelineSection
 import com.kero.forgot.ui.home.components.TodoEditorDialog
 import com.kero.forgot.ui.home.components.TodoSection
+import com.kero.forgot.ui.theme.ForgotTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -73,6 +67,7 @@ fun HomeScreen(
     onToggleOccurrenceCompleted: (ReminderOccurrence) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = ForgotTheme.tokens
     val anchorDate = remember { LocalDate.now() }
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
@@ -121,7 +116,11 @@ fun HomeScreen(
     var editingTodo by remember { mutableStateOf<TodoItem?>(null) }
     var addingTodoForDate by remember { mutableStateOf<LocalDate?>(null) }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(tokens.desk)
+    ) {
         CalendarHeader(
             today = uiState.today,
             selectedDate = displayedDate,
@@ -229,6 +228,9 @@ private fun DayPageContent(
     onDeleteTodo: (Long) -> Unit,
     onToggleOccurrenceCompleted: (ReminderOccurrence) -> Unit
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val maxTodoSectionHeight = maxHeight * 0.44f
 
@@ -236,7 +238,7 @@ private fun DayPageContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -248,25 +250,17 @@ private fun DayPageContent(
                 }
                 Text(
                     text = relativeLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = textStyles.screenTitle,
+                    color = tokens.ink
                 )
 
-                FilledTonalButton(
+                ForgotButton(
+                    text = "Task",
                     onClick = onAddTodoClick,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier.height(34.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "Task", style = MaterialTheme.typography.labelLarge)
-                }
+                    leadingIcon = ForgotIcons.Add,
+                    variant = ForgotButtonVariant.Primary,
+                    height = 34.dp
+                )
             }
 
             TodoSection(
@@ -282,11 +276,7 @@ private fun DayPageContent(
                     .heightIn(max = maxTodoSectionHeight)
             )
 
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-            )
+            Spacer(modifier = Modifier.height(8.dp))
 
             TimelineSection(
                 snapshot = snapshot,

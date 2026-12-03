@@ -2,26 +2,11 @@ package com.kero.forgot.ui.reminders
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +17,15 @@ import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.Reminder
 import com.kero.forgot.domain.model.ReminderCategory
 import com.kero.forgot.ui.components.EmptyStateView
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotIcons
 import com.kero.forgot.ui.components.ScreenTopHeader
 import com.kero.forgot.ui.reminders.components.CategoryActivationSheet
 import com.kero.forgot.ui.reminders.components.CategoryEditorDialog
 import com.kero.forgot.ui.reminders.components.CategoryGroupCard
 import com.kero.forgot.ui.reminders.components.ReminderEditorSheet
+import com.kero.forgot.ui.theme.ForgotTheme
 import java.time.LocalDate
 
 @Composable
@@ -50,6 +39,7 @@ fun RemindersScreen(
     onDeleteReminder: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = ForgotTheme.tokens
     var editingReminder by remember { mutableStateOf<Reminder?>(null) }
     var creatingReminder by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<ReminderCategory?>(null) }
@@ -60,55 +50,50 @@ fun RemindersScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = tokens.desk,
         topBar = {
             ScreenTopHeader(
                 title = "Reminders",
-                icon = Icons.Rounded.NotificationsActive,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                badgeCount = totalReminders,
-                badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                icon = ForgotIcons.Reminders,
+                iconContainerColor = tokens.noteHealth.bg,
+                iconBorderColor = tokens.noteHealth.edge,
+                iconTint = tokens.noteHealth.ink,
+                badgeCount = totalReminders
             ) {
-                FilledTonalButton(
+                ForgotButton(
+                    text = "Category",
                     onClick = { creatingCategory = true },
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CreateNewFolder,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Category", style = MaterialTheme.typography.labelLarge)
-                }
+                    leadingIcon = ForgotIcons.NewCategory,
+                    variant = ForgotButtonVariant.Secondary,
+                    height = 34.dp
+                )
             }
         },
         floatingActionButton = {
             if (uiState.categories.isNotEmpty()) {
-                ExtendedFloatingActionButton(
+                ForgotButton(
+                    text = "Reminder",
                     onClick = { creatingReminder = true },
-                    shape = RoundedCornerShape(20.dp),
-                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Reminder") }
+                    leadingIcon = ForgotIcons.Add,
+                    variant = ForgotButtonVariant.Primary,
+                    height = 48.dp,
+                    contentPadding = PaddingValues(horizontal = 16.dp)
                 )
             }
         }
     ) { innerPadding ->
         if (uiState.groups.isEmpty()) {
             EmptyStateView(
-                icon = Icons.Rounded.NotificationsActive,
+                icon = ForgotIcons.Reminders,
                 title = "No categories yet",
                 modifier = Modifier.padding(innerPadding),
                 action = {
-                    FilledTonalButton(
+                    ForgotButton(
+                        text = "New category",
                         onClick = { creatingCategory = true },
-                        shape = CircleShape
-                    ) {
-                        Text("New category")
-                    }
+                        leadingIcon = ForgotIcons.Add,
+                        variant = ForgotButtonVariant.Primary
+                    )
                 }
             )
         } else {
@@ -117,7 +102,7 @@ fun RemindersScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(uiState.groups, key = { it.category.id }) { group ->
                     CategoryGroupCard(

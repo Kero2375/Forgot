@@ -1,16 +1,12 @@
 package com.kero.forgot.ui.home.components
 
-import com.kero.forgot.ui.home.CalendarViewMode
-import com.kero.forgot.ui.home.DayMarker
-
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,30 +16,30 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CalendarViewWeek
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kero.forgot.ui.components.ForgotButton
+import com.kero.forgot.ui.components.ForgotButtonVariant
+import com.kero.forgot.ui.components.ForgotIconButton
+import com.kero.forgot.ui.components.ForgotIcons
+import com.kero.forgot.ui.home.CalendarViewMode
+import com.kero.forgot.ui.home.DayMarker
+import com.kero.forgot.ui.theme.ForgotTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -69,146 +65,122 @@ fun CalendarHeader(
     onToggleMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-        tonalElevation = 2.dp
+        color = tokens.header,
+        tonalElevation = 0.dp
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                FilledTonalIconButton(
-                    onClick = {
-                        val target = when (calendarMode) {
-                            CalendarViewMode.WEEK -> selectedDate.minusWeeks(1)
-                            CalendarViewMode.MONTH -> selectedDate.minusMonths(1)
-                        }
-                        onSelectDate(target)
-                    },
-                    modifier = Modifier.size(36.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronLeft,
+                    ForgotIconButton(
+                        icon = ForgotIcons.ChevronLeft,
                         contentDescription = "Previous",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Text(
-                    text = selectedDate.format(monthYearFormatter),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center
-                )
-
-                FilledTonalIconButton(
-                    onClick = {
-                        val target = when (calendarMode) {
-                            CalendarViewMode.WEEK -> selectedDate.plusWeeks(1)
-                            CalendarViewMode.MONTH -> selectedDate.plusMonths(1)
+                        onClick = {
+                            val target = when (calendarMode) {
+                                CalendarViewMode.WEEK -> selectedDate.minusWeeks(1)
+                                CalendarViewMode.MONTH -> selectedDate.minusMonths(1)
+                            }
+                            onSelectDate(target)
                         }
-                        onSelectDate(target)
-                    },
-                    modifier = Modifier.size(36.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = "Next",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
 
-                if (selectedDate != today) {
-                    FilledTonalButton(
-                        onClick = onJumpToToday,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(36.dp)
-                    ) {
-                        Text(
+                    Text(
+                        text = selectedDate.format(monthYearFormatter),
+                        style = textStyles.sectionTitle,
+                        color = tokens.ink,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+
+                    ForgotIconButton(
+                        icon = ForgotIcons.ChevronRight,
+                        contentDescription = "Next",
+                        onClick = {
+                            val target = when (calendarMode) {
+                                CalendarViewMode.WEEK -> selectedDate.plusWeeks(1)
+                                CalendarViewMode.MONTH -> selectedDate.plusMonths(1)
+                            }
+                            onSelectDate(target)
+                        }
+                    )
+
+                    if (selectedDate != today) {
+                        ForgotButton(
                             text = "Today",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            onClick = onJumpToToday,
+                            variant = ForgotButtonVariant.Primary,
+                            height = 34.dp
                         )
                     }
-                }
 
-                FilledTonalIconButton(
-                    onClick = onToggleMode,
-                    modifier = Modifier.size(36.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                ) {
-                    Icon(
-                        imageVector = when (calendarMode) {
-                            CalendarViewMode.WEEK -> Icons.Rounded.CalendarMonth
-                            CalendarViewMode.MONTH -> Icons.Rounded.CalendarViewWeek
+                    ForgotIconButton(
+                        icon = when (calendarMode) {
+                            CalendarViewMode.WEEK -> ForgotIcons.CalendarMonth
+                            CalendarViewMode.MONTH -> ForgotIcons.CalendarWeek
                         },
                         contentDescription = when (calendarMode) {
                             CalendarViewMode.WEEK -> "Switch to month view"
                             CalendarViewMode.MONTH -> "Switch to week view"
                         },
-                        modifier = Modifier.size(19.dp)
+                        onClick = onToggleMode,
+                        containerColor = tokens.notePrimary.bg,
+                        borderColor = tokens.notePrimary.edge,
+                        tint = tokens.notePrimary.ink
                     )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    weekDayOrder.forEach { day ->
+                        Text(
+                            text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                            style = textStyles.chipLabel,
+                            color = tokens.inkMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                AnimatedContent(
+                    targetState = calendarMode,
+                    label = "calendar_mode"
+                ) { mode ->
+                    when (mode) {
+                        CalendarViewMode.WEEK -> WeekStrip(
+                            today = today,
+                            selectedDate = selectedDate,
+                            markerFor = markerFor,
+                            onSelectDate = onSelectDate
+                        )
+                        CalendarViewMode.MONTH -> MonthGrid(
+                            today = today,
+                            selectedDate = selectedDate,
+                            markerFor = markerFor,
+                            onSelectDate = onSelectDate
+                        )
+                    }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                weekDayOrder.forEach { day ->
-                    Text(
-                        text = day.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            AnimatedContent(
-                targetState = calendarMode,
-                label = "calendar_mode"
-            ) { mode ->
-                when (mode) {
-                    CalendarViewMode.WEEK -> WeekStrip(
-                        today = today,
-                        selectedDate = selectedDate,
-                        markerFor = markerFor,
-                        onSelectDate = onSelectDate
-                    )
-                    CalendarViewMode.MONTH -> MonthGrid(
-                        today = today,
-                        selectedDate = selectedDate,
-                        markerFor = markerFor,
-                        onSelectDate = onSelectDate
-                    )
-                }
-            }
+            HorizontalDivider(thickness = tokens.borderWidth, color = tokens.edge)
         }
     }
 }
@@ -253,7 +225,7 @@ private fun MonthGrid(
     val lastOfMonth = yearMonth.atEndOfMonth()
     val gridEnd = lastOfMonth.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
 
-    val totalDays = java.time.temporal.ChronoUnit.DAYS.between(gridStart, gridEnd).toInt() + 1
+    val totalDays = ChronoUnit.DAYS.between(gridStart, gridEnd).toInt() + 1
     val weeks = totalDays / 7
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -289,17 +261,26 @@ private fun DayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cellShape = RoundedCornerShape(14.dp)
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+    val cellShape = RoundedCornerShape(tokens.cardRadius)
+
     val badgeBg = when {
-        isSelected -> MaterialTheme.colorScheme.primary
-        isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-        else -> MaterialTheme.colorScheme.surface.copy(alpha = 0f)
+        isSelected -> tokens.notePrimary.bg
+        isToday -> tokens.paper
+        else -> Color.Transparent
+    }
+    val badgeBorder = when {
+        isSelected -> BorderStroke(tokens.borderWidth, tokens.notePrimary.edge)
+        isToday -> BorderStroke(tokens.borderWidth, tokens.notePrimary.edge.copy(alpha = 0.7f))
+        else -> null
     }
     val textColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
-        isToday -> MaterialTheme.colorScheme.onPrimaryContainer
-        isInCurrentMonth -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        isSelected && tokens.isDark -> tokens.notePrimary.ink
+        isSelected -> tokens.ink
+        isToday -> tokens.notePrimary.ink
+        isInCurrentMonth -> tokens.ink
+        else -> tokens.inkMuted.copy(alpha = 0.4f)
     }
 
     Column(
@@ -309,30 +290,22 @@ private fun DayCell(
             .padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(badgeBg)
-                .then(
-                    if (isToday && !isSelected) {
-                        Modifier.border(
-                            width = 1.5.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    } else {
-                        Modifier
-                    }
-                ),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(34.dp),
+            color = badgeBg,
+            shape = cellShape,
+            border = badgeBorder,
+            shadowElevation = if (isSelected) tokens.paperElevation else 0.dp
         ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                color = textColor
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    style = textStyles.body.copy(
+                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = textColor
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(3.dp))
@@ -345,9 +318,9 @@ private fun DayCell(
             if (marker.hasTodos) {
                 Box(
                     modifier = Modifier
-                        .size(width = 7.dp, height = 4.dp)
+                        .size(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary)
+                        .background(tokens.noteArchive.ink)
                 )
             }
             if (marker.hasReminders) {
@@ -355,7 +328,7 @@ private fun DayCell(
                     modifier = Modifier
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .background(tokens.noteHealth.ink)
                 )
             }
         }

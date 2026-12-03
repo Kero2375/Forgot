@@ -1,7 +1,5 @@
 package com.kero.forgot.ui.home.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,22 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ScheduleSend
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,14 +16,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.VectorProperty.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kero.forgot.domain.model.TodoItem
+import com.kero.forgot.ui.components.ForgotCard
+import com.kero.forgot.ui.components.ForgotCheckbox
+import com.kero.forgot.ui.components.ForgotDropdownMenu
+import com.kero.forgot.ui.components.ForgotDropdownMenuItem
+import com.kero.forgot.ui.components.ForgotIcon
+import com.kero.forgot.ui.components.ForgotIconSize
+import com.kero.forgot.ui.components.ForgotIcons
+import com.kero.forgot.ui.components.ForgotInlineIconButton
 import com.kero.forgot.ui.components.TaskListCard
+import com.kero.forgot.ui.theme.ForgotTheme
 
 @Composable
 fun TodoSection(
@@ -54,42 +42,44 @@ fun TodoSection(
     onDeleteTodo: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val radius = 10.dp
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
+
     Column(modifier = modifier.padding(horizontal = 16.dp)) {
         if (todos.isEmpty()) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(radius))
-                    .clickable(onClick = onAddTodoClick),
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(radius)
+            ForgotCard(
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = tokens.notePrimary.bg,
+                borderColor = tokens.notePrimary.edge,
+                onClick = onAddTodoClick
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center
+                    ForgotCard(
+                        modifier = Modifier.size(24.dp),
+                        containerColor = tokens.paper.copy(alpha = if (tokens.isDark) 0.55f else 0.75f),
+                        borderColor = tokens.notePrimary.edge,
+                        cornerRadius = tokens.chipRadius,
+                        shadowElevation = 0.dp
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(15.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            ForgotIcon(
+                                imageVector = ForgotIcons.Add,
+                                contentDescription = null,
+                                size = ForgotIconSize.Small,
+                                tint = tokens.notePrimary.ink
+                            )
+                        }
                     }
                     Text(
                         text = "Add a task for this day",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = textStyles.bodyMedium,
+                        color = tokens.notePrimary.ink
                     )
                 }
             }
@@ -97,8 +87,9 @@ fun TodoSection(
             TaskListCard(
                 items = todos,
                 key = { it.id },
-                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                cornerRadius = radius
+                containerColor = tokens.notePrimary.bg,
+                borderColor = tokens.notePrimary.edge,
+                dividerColor = tokens.notePrimary.edge
             ) { todo ->
                 TodoRow(
                     todo = todo,
@@ -122,35 +113,32 @@ private fun TodoRow(
     onArchive: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val tokens = ForgotTheme.tokens
+    val textStyles = ForgotTheme.textStyles
     var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggleCompleted)
-            .padding(start = 4.dp, end = 2.dp, top = 1.dp, bottom = 1.dp),
+            .padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(
+        ForgotCheckbox(
             checked = todo.isCompleted,
-            onCheckedChange = { onToggleCompleted() },
-            modifier = Modifier.size(38.dp)
+            onCheckedChange = { onToggleCompleted() }
         )
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = 5.dp)
+                .padding(start = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = todo.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (todo.isCompleted) FontWeight.Normal else FontWeight.Medium,
-                color = if (todo.isCompleted) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                style = if (todo.isCompleted) textStyles.body else textStyles.bodyMedium,
+                color = if (todo.isCompleted) tokens.inkMuted else tokens.ink,
                 textDecoration = if (todo.isCompleted) TextDecoration.LineThrough else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -158,8 +146,8 @@ private fun TodoRow(
             if (todo.notes.isNotBlank()) {
                 Text(
                     text = todo.notes,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = textStyles.caption,
+                    color = tokens.inkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -167,48 +155,44 @@ private fun TodoRow(
         }
 
         Box {
-            IconButton(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "Task options",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            DropdownMenu(
+            ForgotInlineIconButton(
+                icon = ForgotIcons.More,
+                contentDescription = "Task options",
+                tint = tokens.inkMuted,
+                onClick = { menuExpanded = true }
+            )
+            ForgotDropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
             ) {
-                DropdownMenuItem(
-                    text = { Text("Edit") },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                ForgotDropdownMenuItem(
+                    text = "Edit",
+                    icon = ForgotIcons.Edit,
                     onClick = {
                         menuExpanded = false
                         onEdit()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("Move to next day") },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ScheduleSend, contentDescription = null) },
+                ForgotDropdownMenuItem(
+                    text = "Move to next day",
+                    icon = ForgotIcons.MoveDay,
                     onClick = {
                         menuExpanded = false
                         onMoveNextDay()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("Archive") },
-                    leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
+                ForgotDropdownMenuItem(
+                    text = "Archive",
+                    icon = ForgotIcons.Archive,
                     onClick = {
                         menuExpanded = false
                         onArchive()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("Delete") },
-                    leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null) },
+                ForgotDropdownMenuItem(
+                    text = "Delete",
+                    icon = ForgotIcons.Delete,
+                    tint = tokens.noteDanger.ink,
                     onClick = {
                         menuExpanded = false
                         onDelete()

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="splash_background">#FF1B1917</color>
     <color name="widget_surface">#FF141C1C</color>
     <color name="widget_item_surface">#FF1E2828</color>
     <color name="widget_primary">#FF80D5D4</color>
